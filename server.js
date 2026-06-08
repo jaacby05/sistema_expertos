@@ -91,7 +91,42 @@ app.delete('/api/enfermedades/:id', async (req, res) => {
     res.json({ success: false, error: e.message });
   }
 });
+// ── PUT /api/enfermedades/:id — Actualizar una regla existente (Editar) ──
+app.put('/api/enfermedades/:id', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { codigo, diagnostico, sintomas, tratamiento, observaciones } = req.body;
 
+    if (!codigo || !diagnostico || !Array.isArray(sintomas) || !Array.isArray(tratamiento)) {
+      return res.json({ success: false, error: 'Datos inválidos o faltantes' });
+    }
+
+    const database = await conectarMongo();
+    const coleccion = database.collection('enfermedades');
+
+    const updateDoc = {
+      codigo: codigo.trim(),
+      diagnostico: diagnostico.trim(),
+      sintomas: sintomas.map(s => s.trim().toLowerCase()),
+      tratamiento: tratamiento.map(t => t.trim()),
+      observaciones: observaciones ? observaciones.trim() : ""
+    };
+
+    const resultado = await coleccion.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updateDoc }
+    );
+
+    if (resultado.matchedCount === 1) {
+      res.json({ success: true, message: 'Regla actualizada correctamente' });
+    } else {
+      res.json({ success: false, error: 'No se encontró la regla con el ID especificado' });
+    }
+  } catch (e) {
+    console.error('PUT /api/enfermedades error:', e.message);
+    res.json({ success: false, error: e.message });
+  }
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Servidor API corriendo en el puerto ${PORT}`);
